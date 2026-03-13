@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BF QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0a0a0a;
+    color: #fff;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #FE7000;
+  }
+
+  .logo span {
+    color: #fff;
+    opacity: 0.4;
+    font-weight: 400;
+    margin-left: 6px;
+    font-size: 14px;
+  }
+
+  .setup {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 14px 16px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input::placeholder {
+    color: rgba(255,255,255,0.2);
+  }
+
+  .field input:focus {
+    border-color: #FE7000;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .hint b { color: rgba(255,255,255,0.4); }
+
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: #FE7000;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .btn:active { opacity: 0.8; }
+
+  .qr-screen {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .qr-screen.active { display: flex; }
+  .setup.hidden { display: none; }
+
+  .qr-wrapper {
+    background: #fff;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 0 60px rgba(254, 112, 0, 0.15), 0 0 120px rgba(254, 112, 0, 0.05);
+  }
+
+  .qr-wrapper #qrcode { width: 240px; height: 240px; }
+
+  .qr-wrapper #qrcode img,
+  .qr-wrapper #qrcode canvas {
+    width: 240px !important;
+    height: 240px !important;
+    border-radius: 8px;
+  }
+
+  .info {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .info .card {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .info .timer {
+    font-size: 13px;
+    color: rgba(255,255,255,0.35);
+  }
+
+  .info .timer b {
+    color: #FE7000;
+    font-weight: 500;
+  }
+
+  .refresh-bar {
+    width: 240px;
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .refresh-bar .fill {
+    height: 100%;
+    background: #FE7000;
+    border-radius: 3px;
+    transition: width 1s linear;
+  }
+
+  .debug {
+    font-size: 10px;
+    color: rgba(255,255,255,0.15);
+    text-align: center;
+    word-break: break-all;
+    max-width: 300px;
+    line-height: 1.5;
+  }
+
+  .btn-back {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.4);
+    padding: 12px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .btn-back:active {
+    border-color: #FE7000;
+    color: #FE7000;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="logo">BASIC-FIT <span>QR Access</span></div>
+
+  <div class="setup" id="setup">
+    <div class="field">
+      <label>Card Number</label>
+      <input type="text" id="cardInput" placeholder="V000XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>Device ID</label>
+      <input type="text" id="deviceInput" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="hint">
+      Récupère ton Device ID via un proxy HTTP (Stream, HTTP Catcher) en capturant les requêtes vers bfa.basic-fit.com — cherche le header <b>device-id</b> dans les requêtes /api/member/info.
+    </div>
+    <button class="btn" id="startBtn">Générer le QR Code</button>
+  </div>
+
+  <div class="qr-screen" id="qrScreen">
+    <div class="qr-wrapper">
+      <div id="qrcode"></div>
+    </div>
+    <div class="refresh-bar"><div class="fill" id="bar"></div></div>
+    <div class="info">
+      <div class="card" id="cardDisplay"></div>
+      <div class="timer">Rafraîchissement dans <b id="countdown">5</b>s</div>
+    </div>
+    <div class="debug" id="debug"></div>
+    <button class="btn-back" id="backBtn">Modifier les identifiants</button>
+  </div>
+</div>
+
+<script>
+const REFRESH = 5;
+let qr = null;
+let remaining = REFRESH;
+let interval = null;
+let CARD = "";
+let DEVICE_ID = "";
+
+function randomGuid() {
+  const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let r = "";
+  for (let i = 0; i < 3; i++) r += chars[Math.floor(Math.random() * chars.length)];
+  return r;
+}
+
+async function sha256(message) {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function generate() {
+  const guid = randomGuid();
+  const timestamp = Math.floor(Date.now() / 1000);
+  const dataToHash = CARD + guid + timestamp + DEVICE_ID;
+  const hash = await sha256(dataToHash);
+  const last8 = hash.slice(-8).toUpperCase();
+  const qrData = "GM2:" + CARD + ":" + guid + ":" + timestamp + ":" + last8;
+
+  document.getElementById("debug").textContent = qrData;
+
+  if (qr) {
+    qr.clear();
+    qr.makeCode(qrData);
+  } else {
+    qr = new QRCode(document.getElementById("qrcode"), {
+      text: qrData,
+      width: 240,
+      height: 240,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  }
+
+  remaining = REFRESH;
+}
+
+function tick() {
+  remaining--;
+  if (remaining <= 0) generate();
+  document.getElementById("countdown").textContent = remaining;
+  document.getElementById("bar").style.width = ((remaining / REFRESH) * 100) + "%";
+}
+
+function start() {
+  CARD = document.getElementById("cardInput").value.trim();
+  DEVICE_ID = document.getElementById("deviceInput").value.trim();
+  if (!CARD || !DEVICE_ID) return;
+
+  try {
+    localStorage.setItem("bf_card", CARD);
+    localStorage.setItem("bf_device", DEVICE_ID);
+  } catch(e) {}
+
+  document.getElementById("cardDisplay").textContent = CARD;
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("qrScreen").classList.add("active");
+
+  qr = null;
+  document.getElementById("qrcode").innerHTML = "";
+  generate();
+  if (interval) clearInterval(interval);
+  interval = setInterval(tick, 1000);
+}
+
+function back() {
+  document.getElementById("setup").classList.remove("hidden");
+  document.getElementById("qrScreen").classList.remove("active");
+  if (interval) clearInterval(interval);
+}
+
+try {
+  const sc = localStorage.getItem("bf_card");
+  const sd = localStorage.getItem("bf_device");
+  if (sc) document.getElementById("cardInput").value = sc;
+  if (sd) document.getElementById("deviceInput").value = sd;
+} catch(e) {}
+
+document.getElementById("startBtn").addEventListener("click", start);
+document.getElementById("backBtn").addEventListener("click", back);
+</script>
+
+</body>
+</html>
